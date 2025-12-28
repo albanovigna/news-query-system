@@ -159,10 +159,10 @@ Goodbye!
    - [x] Export all configuration constants
    - [x] URLs, model names, chunk settings
 
-3. **Text Splitter Utility** (`src/utils/textSplitter.js`)
+3. **Text Splitter Utility** (`src/utils/textSplitter.js`) (Completed: 2025-12-27)
 
-   - RecursiveCharacterTextSplitter configuration
-   - Export splitDocuments function
+   - [x] RecursiveCharacterTextSplitter configuration
+   - [x] Export splitDocuments function
 
 4. **News Loader** (`src/loaders/newsLoader.js`)
 
@@ -332,5 +332,48 @@ Each module should be testable independently:
 - Verify constants match spec requirements exactly
 - Test that other modules can destructure specific imports: `import { LLM_MODEL, NEWS_SOURCES } from './config/index.js'`
 - No runtime logic means no execution testing needed - purely declarative
+
+---
+
+### Task 3 - Text Splitter Utility - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/utils/textSplitter.js` as text splitting utility module
+- Imported `RecursiveCharacterTextSplitter` from `@langchain/textsplitters` package
+- Imported `CHUNK_SIZE` and `CHUNK_OVERLAP` constants from config module
+- Created configured text splitter instance with 1000 character chunks and 200 character overlap
+- Exported `splitDocuments` async function for document splitting
+
+**Implementation Choices:**
+
+- **RecursiveCharacterTextSplitter**: Chosen per spec for intelligent text splitting that respects paragraph and sentence boundaries
+- **Module-level Instance**: Created single splitter instance at module scope for reuse across multiple calls, avoiding recreation overhead
+- **Config Integration**: Imported chunk settings from config module rather than hardcoding to maintain single source of truth
+- **Async Function**: Made splitDocuments async to handle LangChain's promise-based API correctly
+- **JSDoc Documentation**: Added function documentation with parameter and return type information for better IDE support
+
+**Code Structure:**
+
+- **Imports Section**: Dependencies from LangChain textsplitters and local config
+- **Splitter Instance**: Module-scoped textSplitter configured with chunk size and overlap
+- **splitDocuments Function**: Exported async function that wraps splitter's splitDocuments method
+- Clean, single-purpose utility with minimal complexity
+
+**Warnings & Considerations:**
+
+- The splitter instance is created at module load time - configuration changes require application restart
+- RecursiveCharacterTextSplitter uses intelligent separators (paragraphs, sentences, words) which may split differently than expected
+- The 20% overlap (200/1000) ensures context continuity but increases total chunk count by ~20%
+- Async function must be awaited when called - forgetting await will return a Promise instead of results
+- Documents must follow LangChain Document format with pageContent and metadata properties
+
+**Testing Notes:**
+
+- Test with sample document: `splitDocuments([{ pageContent: 'long text...', metadata: {} }])`
+- Verify chunks are approximately 1000 characters (may vary based on split boundaries)
+- Verify 200 character overlap between consecutive chunks
+- Check that splitter respects natural boundaries (doesn't split mid-word)
+- Ensure function returns array of Document objects with preserved metadata
 
 ---
