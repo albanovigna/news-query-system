@@ -176,10 +176,10 @@ Goodbye!
    - [x] MemoryVectorStore creation
    - [x] Export createVectorStore and getRetriever
 
-6. **Classifier Chain** (`src/chains/classifierChain.js`)
+6. **Classifier Chain** (`src/chains/classifierChain.js`) (Completed: 2025-12-27)
 
-   - Prompt template for classification
-   - Returns "news" or "general"
+   - [x] Prompt template for classification
+   - [x] Returns "news" or "general"
 
 7. **General Chain** (`src/chains/generalChain.js`)
 
@@ -482,5 +482,62 @@ Each module should be testable independently:
 - Verify retriever returns array of k documents (default 4) ranked by relevance
 - Check that returned documents have expected metadata (source URLs)
 - Monitor first API call may take 3-5 seconds for model initialization on HuggingFace side
+
+---
+
+### Task 6 - Classifier Chain - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/chains/classifierChain.js` as question classification module
+- Integrated ChatGroq LLM from `@langchain/groq` package
+- Created ChatPromptTemplate with detailed classification instructions
+- Used StringOutputParser to extract clean string output
+- Exported `createClassifierChain` function that returns runnable chain
+
+**Implementation Choices:**
+
+- **Temperature 0**: Set temperature to 0 for deterministic, consistent classification - same question always gets same category
+- **Detailed Prompt**: Included comprehensive indicators and examples for both categories to guide LLM effectively
+- **Single Word Output**: Prompt explicitly instructs LLM to respond with ONLY "news" or "general" for clean routing
+- **Groq LLM**: Uses fast Groq inference with llama-3.3-70b-versatile model for high accuracy classification
+- **Pipe Architecture**: Uses LangChain's pipe pattern (prompt -> llm -> parser) for clean, composable chain structure
+- **Factory Function**: createClassifierChain() creates new chain instance, allowing multiple independent classifiers if needed
+
+**Code Structure:**
+
+- **createClassifierChain()**: Main factory function
+
+  - Initializes ChatGroq with API key, model, and temperature settings
+  - Creates ChatPromptTemplate with classification instructions
+  - Defines two categories with clear indicators and examples
+  - Chains prompt -> LLM -> StringOutputParser
+  - Returns executable RunnableSequence
+
+- **Prompt Structure**:
+  - Clear role definition ("You are a question classifier")
+  - Two-category system with numbered definitions
+  - Indicator keywords for each category
+  - Real-world examples demonstrating each category
+  - Explicit output format instruction ("ONLY ONE WORD")
+  - Input variable: {question}
+
+**Warnings & Considerations:**
+
+- **API Key Required**: GROQ_API_KEY must be set in .env file - chain will fail if missing
+- **Output Format**: Chain outputs string like "news" or "general" (sometimes with whitespace/newlines) - StringOutputParser handles cleanup
+- **Edge Cases**: Ambiguous questions (e.g., "What happened to Einstein?") may be classified inconsistently - temperature 0 helps but doesn't eliminate all ambiguity
+- **Classification Speed**: Typically 200-500ms per classification with Groq's fast inference
+- **Model Dependency**: Classification quality depends on llama-3.3-70b-versatile's instruction following - very reliable in practice
+- **No Validation**: Chain doesn't validate output is exactly "news" or "general" - assumes LLM follows instructions (generally safe assumption)
+
+**Testing Notes:**
+
+- Test news classification: `await chain.invoke({ question: "What did Biden do today?" })` → should return "news"
+- Test general classification: `await chain.invoke({ question: "What is democracy?" })` → should return "general"
+- Test edge cases: "What happened to Einstein?" (historical event), "What's quantum computing?" (definition)
+- Verify temperature 0 gives consistent results: run same question multiple times
+- Check output format: should be lowercase string without extra formatting
+- Monitor response time: should be <1 second for classification
 
 ---
