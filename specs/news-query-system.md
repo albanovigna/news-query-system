@@ -186,12 +186,12 @@ Goodbye!
    - [x] Direct LLM chain for general knowledge
    - [x] Streaming support
 
-8. **News Chain** (`src/chains/newsChain.js`)
+8. **News Chain** (`src/chains/newsChain.js`) (Completed: 2025-12-27)
 
-   - RAG chain with retriever
-   - Context formatting
-   - Streaming support
-   - Source document tracking
+   - [x] RAG chain with retriever
+   - [x] Context formatting
+   - [x] Streaming support
+   - [x] Source document tracking
 
 9. **Router Chain** (`src/chains/routerChain.js`)
 
@@ -596,5 +596,78 @@ Each module should be testable independently:
 - Check answer quality: accurate, comprehensive, well-structured
 - Monitor response time: first token in <500ms, full answer in 2-5 seconds
 - Test with `.invoke()` for non-streaming: `await chain.invoke({ question: "..." })` - returns complete string
+
+---
+
+### Task 8 - News Chain - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/chains/newsChain.js` as RAG-based news answering module
+- Integrated retriever parameter for document retrieval
+- Implemented context formatting with source tracking
+- Created ChatGroq LLM with streaming enabled
+- Built RAG prompt template that uses retrieved context
+- Exported `createNewsChain` function returning chain wrapper with stream/invoke methods
+- Implemented source document tracking for citation display
+
+**Implementation Choices:**
+
+- **Temperature 0.3**: Lower temperature for factual, consistent news reporting - reduces hallucination
+- **RAG Architecture**: Retrieves documents first, formats as context, then generates answer based on context
+- **Wrapper Pattern**: Returns object with `stream()` and `invoke()` methods instead of direct chain - allows access to source documents
+- **Document Formatting**: Each document formatted with source number, content, and URL for LLM reference
+- **Explicit Source Tracking**: Both methods return `{ stream/answer, sourceDocuments }` so caller can display sources
+- **Context Instruction**: Prompt explicitly instructs to answer ONLY from provided context to prevent hallucination
+- **Source Citation**: Prompt encourages mentioning which sources support the answer
+
+**Code Structure:**
+
+- **createNewsChain(retriever)**: Factory function that accepts retriever and returns chain wrapper
+
+  - Initializes ChatGroq with API key, model, temperature 0.3, and streaming
+  - Defines `formatDocs()` helper to format retrieved documents with source numbers and URLs
+  - Creates ChatPromptTemplate with RAG instructions
+  - Builds base chain: prompt -> LLM -> StringOutputParser
+  - Returns wrapper object with stream and invoke methods
+
+- **formatDocs(docs)**: Helper function
+
+  - Accepts array of retrieved Document objects
+  - Maps each to "[Source N]\ncontent\nURL: url" format
+  - Joins with double newlines for readability
+  - Returns formatted context string
+
+- **stream(question)**: Async method for streaming responses
+
+  - Retrieves documents using `retriever.invoke(question)`
+  - Streams answer via `baseChain.stream()` with formatted context
+  - Returns `{ stream, sourceDocuments }` for caller to handle both
+
+- **invoke(question)**: Async method for non-streaming responses
+  - Retrieves documents using `retriever.invoke(question)`
+  - Gets complete answer via `baseChain.invoke()` with formatted context
+  - Returns `{ answer, sourceDocuments }` for testing and non-streaming use cases
+
+**Warnings & Considerations:**
+
+- **Retrieval Dependency**: Chain requires retriever parameter from vector store - will fail if retriever is invalid
+- **Context Window**: With k=4 documents at ~1000 chars each, context is ~4000+ chars - well within 128k limit but consider for large k values
+- **Answer Quality**: Depends on retrieval quality - if relevant docs aren't retrieved, answer will be poor or "context doesn't contain info"
+- **Streaming Complexity**: Caller must handle async stream iteration properly (for await...of loop)
+- **Source Document Format**: Documents must have metadata.source field with URL - missing URLs show as "Unknown source"
+- **Hallucination Prevention**: Temperature 0.3 and "ONLY from context" instruction reduce but don't eliminate hallucination risk
+- **No Document Found**: If retriever returns no relevant docs, chain will still generate answer (may say "no relevant info")
+
+**Testing Notes:**
+
+- Test with current event: `await newsChain.stream("What did Biden do today?")`
+- Verify retrieval: Check that `sourceDocuments` contains relevant articles
+- Test streaming: `for await (const chunk of result.stream) { console.log(chunk); }`
+- Test invoke: `const result = await newsChain.invoke("What happened in Ukraine?")` - check result.answer and result.sourceDocuments
+- Verify source tracking: Ensure sourceDocuments array contains metadata with URLs
+- Check answer quality: Answer should cite or reference the sources
+- Test with no relevant docs: Ask about topic not in news corpus - should indicate no relevant info
+- Monitor response time: Retrieval ~100-500ms, first token ~500ms, full answer 2-5 seconds
 
 ---
