@@ -1,0 +1,33 @@
+{
+  "name": "news-query-system",
+  "version": "1.0.0",
+  "description": "Node.js application using LangChain.js that classifies user questions and routes them to either a news RAG chain or general knowledge chain with streaming responses",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js"
+  },
+  "keywords": [
+    "langchain",
+    "rag",
+    "news",
+    "groq",
+    "huggingface"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@langchain/groq": "latest",
+    "@langchain/community": "latest",
+    "@langchain/core": "latest",
+    "@langchain/textsplitters": "latest",
+    "langchain": "latest",
+    "@huggingface/inference": "^4",
+    "html-to-text": "latest",
+    "jsdom": "latest",
+    "dotenv": "latest"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
