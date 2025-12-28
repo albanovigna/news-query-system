@@ -170,11 +170,11 @@ Goodbye!
    - [x] HTML to text conversion
    - [x] Export loadAllNews function
 
-5. **Vector Store** (`src/vectorstore/index.js`)
+5. **Vector Store** (`src/vectorstore/index.js`) (Completed: 2025-12-27)
 
-   - HuggingFace embeddings integration
-   - MemoryVectorStore creation
-   - Export createVectorStore and getRetriever
+   - [x] HuggingFace embeddings integration
+   - [x] MemoryVectorStore creation
+   - [x] Export createVectorStore and getRetriever
 
 6. **Classifier Chain** (`src/chains/classifierChain.js`)
 
@@ -426,5 +426,61 @@ Each module should be testable independently:
 - Typical result: 20-100 original documents, 100-400 split chunks
 - Verify error handling by testing with invalid URL in config (should continue with other sources)
 - Monitor that both sources complete successfully and chunks are reasonable size (~1000 chars)
+
+---
+
+### Task 5 - Vector Store - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/vectorstore/index.js` as vector storage and retrieval module
+- Integrated HuggingFaceInferenceEmbeddings from `@langchain/community` package
+- Implemented MemoryVectorStore for in-memory similarity search
+- Exported `createVectorStore` async function that vectorizes documents
+- Exported `getRetriever` function that creates configured retriever
+
+**Implementation Choices:**
+
+- **HuggingFace Embeddings**: Used HuggingFaceInferenceEmbeddings with API key from environment variables for cloud-based embedding generation
+- **MemoryVectorStore**: Chose in-memory vector store for simplicity and speed - no external database required, suitable for session-based usage
+- **Embedding Model**: Imported EMBEDDING_MODEL constant from config ensuring consistency with specification
+- **Retriever Configuration**: Default k=4 returns 4 most relevant documents, balancing context richness with response focus
+- **Search Type**: Used "similarity" search type (cosine similarity) which is standard for semantic search
+- **API Key**: Reads HUGGINGFACEHUB_API_KEY from process.env for authentication with HuggingFace Inference API
+
+**Code Structure:**
+
+- **createVectorStore(documents)**: Main function that orchestrates embedding and storage
+
+  - Accepts array of LangChain Document objects
+  - Initializes HuggingFaceInferenceEmbeddings with model and API key
+  - Uses MemoryVectorStore.fromDocuments() to embed and store all documents
+  - Provides console feedback on document count and completion
+  - Returns configured MemoryVectorStore instance
+
+- **getRetriever(vectorStore, k=4)**: Retriever factory function
+  - Accepts vector store and optional k parameter
+  - Returns retriever configured for similarity search
+  - Flexible k parameter allows adjustment of document count if needed
+
+**Warnings & Considerations:**
+
+- **API Key Required**: HUGGINGFACEHUB_API_KEY must be set in .env file - will fail if missing or invalid
+- **First Call Latency**: Initial embedding request may be slow (2-5 seconds) as HuggingFace loads the model on their servers
+- **Memory Usage**: MemoryVectorStore keeps all vectors in RAM - with 100-400 document chunks, expect ~50-150MB memory usage
+- **Embedding Rate Limits**: HuggingFace free tier has rate limits - very large document sets may hit limits
+- **Session-Based**: Vector store exists only in memory - must be recreated on each application run (no persistence)
+- **Document Format**: Input documents must be LangChain Document objects with pageContent and metadata properties
+- **k Parameter**: Default k=4 works well for news articles; increase for broader context, decrease for more focused results
+
+**Testing Notes:**
+
+- Requires valid HUGGINGFACEHUB_API_KEY in environment
+- Test with: `const vectorStore = await createVectorStore(documents)` where documents is array from news loader
+- Verify embedding process completes without errors (check console for success message)
+- Test retriever: `const retriever = getRetriever(vectorStore); const results = await retriever.invoke("query text")`
+- Verify retriever returns array of k documents (default 4) ranked by relevance
+- Check that returned documents have expected metadata (source URLs)
+- Monitor first API call may take 3-5 seconds for model initialization on HuggingFace side
 
 ---
