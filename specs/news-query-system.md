@@ -154,10 +154,10 @@ Goodbye!
    - [x] Create .env template
    - [x] Create .gitignore
 
-2. **Config Module** (`src/config/index.js`)
+2. **Config Module** (`src/config/index.js`) (Completed: 2025-12-27)
 
-   - Export all configuration constants
-   - URLs, model names, chunk settings
+   - [x] Export all configuration constants
+   - [x] URLs, model names, chunk settings
 
 3. **Text Splitter Utility** (`src/utils/textSplitter.js`)
 
@@ -290,5 +290,47 @@ Each module should be testable independently:
 - Install dependencies with: `npm install`
 - Verify Node version with: `node --version` (should be >=18.0.0)
 - Test that .env is properly excluded from git tracking
+
+---
+
+### Task 2 - Config Module - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/config/index.js` as centralized configuration module
+- Exported LLM model constant: `llama-3.3-70b-versatile`
+- Exported embedding model constant: `sentence-transformers/all-MiniLM-L6-v2`
+- Exported news source URLs array: CNN Español and CBC News
+- Exported text processing constants: chunk size (1000), chunk overlap (200), crawler depth (1)
+
+**Implementation Choices:**
+
+- **Named Exports**: Used individual named exports rather than a default export object for better tree-shaking and explicit imports
+- **Array for URLs**: NEWS_SOURCES is an array to enable easy iteration when loading multiple news sources
+- **Numeric Constants**: Exported chunk size, overlap, and depth as numeric constants for type safety and direct usage
+- **JSDoc Comments**: Added documentation header explaining the module's purpose
+- **Simple Structure**: Kept configuration flat and straightforward without nested objects for easier consumption
+
+**Code Structure:**
+
+- **Model Section**: LLM_MODEL and EMBEDDING_MODEL constants for AI model identification
+- **URLs Section**: NEWS_SOURCES array containing both news website URLs
+- **Text Processing Section**: CHUNK_SIZE, CHUNK_OVERLAP, and CRAWLER_DEPTH for document processing configuration
+- All exports are const declarations ensuring immutability
+
+**Warnings & Considerations:**
+
+- This module should be imported by all other modules needing configuration - establishes single source of truth
+- Changing chunk size or overlap will affect vector store retrieval quality and should be tested
+- NEWS_SOURCES URLs must be accessible and should not change without testing
+- CRAWLER_DEPTH of 1 balances content volume with crawl time - increasing may significantly slow initialization
+- Model names must exactly match Groq and HuggingFace API expectations
+
+**Testing Notes:**
+
+- Import the module to verify all exports are accessible: `import * as config from './src/config/index.js'`
+- Verify constants match spec requirements exactly
+- Test that other modules can destructure specific imports: `import { LLM_MODEL, NEWS_SOURCES } from './config/index.js'`
+- No runtime logic means no execution testing needed - purely declarative
 
 ---
