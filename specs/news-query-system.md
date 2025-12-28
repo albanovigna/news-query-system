@@ -181,10 +181,10 @@ Goodbye!
    - [x] Prompt template for classification
    - [x] Returns "news" or "general"
 
-7. **General Chain** (`src/chains/generalChain.js`)
+7. **General Chain** (`src/chains/generalChain.js`) (Completed: 2025-12-27)
 
-   - Direct LLM chain for general knowledge
-   - Streaming support
+   - [x] Direct LLM chain for general knowledge
+   - [x] Streaming support
 
 8. **News Chain** (`src/chains/newsChain.js`)
 
@@ -539,5 +539,62 @@ Each module should be testable independently:
 - Verify temperature 0 gives consistent results: run same question multiple times
 - Check output format: should be lowercase string without extra formatting
 - Monitor response time: should be <1 second for classification
+
+---
+
+### Task 7 - General Chain - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/chains/generalChain.js` as general knowledge answering module
+- Integrated ChatGroq LLM with streaming enabled
+- Created ChatPromptTemplate optimized for educational/conceptual questions
+- Used StringOutputParser for clean text output
+- Exported `createGeneralChain` function that returns streamable runnable chain
+
+**Implementation Choices:**
+
+- **Streaming Enabled**: Set `streaming: true` on ChatGroq for token-by-token output, providing real-time feedback to users
+- **Temperature 0.7**: Balanced temperature allows creative, well-explained answers while maintaining factual accuracy
+- **Direct LLM**: No RAG or retrieval - relies entirely on LLM's pre-trained knowledge base (suitable for timeless facts)
+- **Educational Prompt**: Emphasizes clear, accessible explanations with specific guidance for different question types
+- **Structured Guidance**: Prompt includes instructions for definitions, processes, biographical info, and conceptual breakdowns
+- **Pipe Architecture**: Uses LangChain's pipe pattern (prompt -> llm -> parser) consistent with other chains
+
+**Code Structure:**
+
+- **createGeneralChain()**: Factory function that creates general knowledge chain
+
+  - Initializes ChatGroq with API key, model, temperature, and streaming settings
+  - Creates ChatPromptTemplate with role definition and answer guidelines
+  - Provides specific instructions for different question types
+  - Chains prompt -> LLM -> StringOutputParser
+  - Returns executable RunnableSequence that supports streaming
+
+- **Prompt Structure**:
+  - Role: "knowledgeable assistant" for general understanding
+  - Guidelines: clear, accurate, well-structured answers
+  - Type-specific instructions: definitions, how-to, biographical, conceptual
+  - Input variable: {question}
+  - Output format: natural language answer
+
+**Warnings & Considerations:**
+
+- **No Current Events**: Chain relies on LLM's training data cutoff - won't have information about events after training (use news chain for current events)
+- **Streaming Required**: Chain is configured for streaming - caller must handle stream properly (iterate over async generator)
+- **API Key Required**: GROQ_API_KEY must be set in .env file
+- **Temperature Impact**: 0.7 provides good balance but may produce slightly different phrasings for same question (not deterministic)
+- **Token Limits**: Very long answers may approach token limits - llama-3.3-70b has 128k context but typically generates <2k tokens per answer
+- **Accuracy**: Relies on LLM knowledge - may have biases or outdated information from training data
+
+**Testing Notes:**
+
+- Test definitional question: `await chain.stream({ question: "What is democracy?" })` - should stream explanation
+- Test process question: `await chain.stream({ question: "How does photosynthesis work?" })` - should explain step-by-step
+- Test biographical question: `await chain.stream({ question: "Who was Albert Einstein?" })` - should provide historical context
+- Verify streaming: tokens should appear progressively, not all at once
+- Check answer quality: accurate, comprehensive, well-structured
+- Monitor response time: first token in <500ms, full answer in 2-5 seconds
+- Test with `.invoke()` for non-streaming: `await chain.invoke({ question: "..." })` - returns complete string
 
 ---
