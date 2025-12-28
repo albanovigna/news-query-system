@@ -164,11 +164,11 @@ Goodbye!
    - [x] RecursiveCharacterTextSplitter configuration
    - [x] Export splitDocuments function
 
-4. **News Loader** (`src/loaders/newsLoader.js`)
+4. **News Loader** (`src/loaders/newsLoader.js`) (Completed: 2025-12-27)
 
-   - RecursiveUrlLoader for both news sources
-   - HTML to text conversion
-   - Export loadAllNews function
+   - [x] RecursiveUrlLoader for both news sources
+   - [x] HTML to text conversion
+   - [x] Export loadAllNews function
 
 5. **Vector Store** (`src/vectorstore/index.js`)
 
@@ -375,5 +375,56 @@ Each module should be testable independently:
 - Verify 200 character overlap between consecutive chunks
 - Check that splitter respects natural boundaries (doesn't split mid-word)
 - Ensure function returns array of Document objects with preserved metadata
+
+---
+
+### Task 4 - News Loader - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/loaders/newsLoader.js` as news loading and processing module
+- Imported `RecursiveUrlLoader` from `@langchain/community` for web crawling
+- Imported `convert` from `html-to-text` for HTML to text extraction
+- Integrated with config module for NEWS_SOURCES and CRAWLER_DEPTH
+- Integrated with text splitter utility for document chunking
+- Exported `loadAllNews` async function that loads, processes, and splits news articles
+
+**Implementation Choices:**
+
+- **RecursiveUrlLoader**: Uses LangChain's recursive URL loader to crawl news sites to specified depth
+- **Sequential Loading**: Iterates through sources sequentially rather than parallel to better handle errors and provide clear progress feedback
+- **Error Handling**: Try-catch around each source prevents one failed source from breaking entire load operation
+- **HTML Extraction**: Configured html-to-text with `wordwrap: false` and `preserveNewlines: false` for clean text without artificial line breaks
+- **Console Logging**: Progress messages for each step to provide user feedback during potentially slow crawling operations
+- **Automatic Splitting**: Calls text splitter utility after loading all documents for consistent chunk processing
+
+**Code Structure:**
+
+- **Imports Section**: RecursiveUrlLoader, html-to-text converter, config constants, and text splitter utility
+- **loadAllNews Function**: Main orchestrator that coordinates loading, extraction, and splitting
+  - Initialize empty documents array
+  - Loop through each news source URL
+  - Create loader with depth and extractor configuration
+  - Accumulate all documents from all sources
+  - Split accumulated documents into chunks
+  - Return final processed chunks
+
+**Warnings & Considerations:**
+
+- **Loading Time**: Crawling news sites can take 30-60 seconds per source depending on site structure and network speed
+- **Rate Limiting**: Some news sites may rate limit or block automated requests - error handling ensures graceful degradation
+- **Document Count**: With depth 1, expect 10-50 articles per source, resulting in 50-200+ chunks after splitting
+- **Network Dependency**: Requires active internet connection - will fail if offline or sites are unreachable
+- **Site Structure Changes**: Changes to news site HTML structure may affect crawler effectiveness
+- **Memory Usage**: Loading many large documents can consume significant memory before splitting
+
+**Testing Notes:**
+
+- Test with: `const docs = await loadAllNews()` (requires internet connection)
+- Verify console shows progress for both CNN Español and CBC News
+- Check that returned array contains Document objects with pageContent and metadata
+- Typical result: 20-100 original documents, 100-400 split chunks
+- Verify error handling by testing with invalid URL in config (should continue with other sources)
+- Monitor that both sources complete successfully and chunks are reasonable size (~1000 chars)
 
 ---
