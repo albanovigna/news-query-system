@@ -193,10 +193,10 @@ Goodbye!
    - [x] Streaming support
    - [x] Source document tracking
 
-9. **Router Chain** (`src/chains/routerChain.js`)
+9. **Router Chain** (`src/chains/routerChain.js`) (Completed: 2025-12-27)
 
-   - RunnableBranch orchestration
-   - Routes based on classifier output
+   - [x] RunnableBranch orchestration
+   - [x] Routes based on classifier output
 
 10. **Main Entry Point** (`src/main.js`)
     - Initialize all components
@@ -669,5 +669,82 @@ Each module should be testable independently:
 - Check answer quality: Answer should cite or reference the sources
 - Test with no relevant docs: Ask about topic not in news corpus - should indicate no relevant info
 - Monitor response time: Retrieval ~100-500ms, first token ~500ms, full answer 2-5 seconds
+
+---
+
+### Task 9 - Router Chain - Completed 2025-12-27
+
+**What Was Implemented:**
+
+- Created `src/chains/routerChain.js` as orchestration and routing module
+- Imported and initialized all three chains: classifier, general, and news
+- Implemented routing logic based on classification result
+- Created unified response format with type and optional sourceDocuments
+- Exported `createRouterChain` function returning router wrapper
+- Implemented both `stream()` and `invoke()` methods for flexibility
+
+**Implementation Choices:**
+
+- **Wrapper Pattern**: Returns object with stream/invoke methods rather than using RunnableBranch - provides more control and clearer logic
+- **Two-Step Process**: First classify (synchronous), then route (conditional) - simple and debuggable
+- **Shared Helper Function**: Extracted `classifyQuestion()` helper to eliminate duplication between stream and invoke methods
+- **Early Return Pattern**: Uses early returns instead of if-else to reduce nesting and improve readability
+- **Explicit Intent**: `isNews` variable makes classification check self-documenting
+- **Unified Response Format**: Both routes return `{ stream/answer, type, sourceDocuments }` for consistent handling by caller
+- **Type Detection**: Uses `.includes("news")` for flexible matching (handles "news", " news ", etc.)
+- **Classification Logging**: Prints classification result to console for debugging and user feedback
+- **Initialize All Chains**: Creates all chains at router creation time for better performance (no lazy initialization)
+- **Null for No Sources**: General questions return `sourceDocuments: null` to distinguish from empty array
+- **ES6 Shorthand**: Uses property shorthand (`stream` instead of `stream: stream`) for cleaner code
+
+**Code Structure:**
+
+- **createRouterChain(retriever)**: Factory function that accepts retriever and returns router
+
+  - Initializes classifier chain (no parameters needed)
+  - Initializes general chain (no parameters needed)
+  - Initializes news chain with retriever parameter
+  - Returns wrapper object with stream and invoke methods
+
+- **classifyQuestion(question)**: Shared helper function (internal)
+
+  - Invokes classifier chain with question
+  - Cleans result (trim and lowercase)
+  - Logs classification for visibility
+  - Returns classification type string
+
+- **stream(question)**: Async method for streaming responses
+
+  - Calls shared `classifyQuestion()` helper
+  - Extracts `isNews` boolean for clear intent
+  - Early return if news: Call newsChain.stream(), return with type and sourceDocuments
+  - Default path: Call generalChain.stream(), return with type and null sourceDocuments
+  - Returns unified `{ stream, type, sourceDocuments }` format
+
+- **invoke(question)**: Async method for non-streaming (testing)
+  - Same pattern as stream but uses invoke methods
+  - Calls shared `classifyQuestion()` helper
+  - Early return pattern for news, default to general
+  - Returns unified `{ answer, type, sourceDocuments }` format
+
+**Warnings & Considerations:**
+
+- **Sequential Operations**: Classification happens first (adds ~500ms latency), then routing - unavoidable with this architecture
+- **Classification Errors**: If classifier returns unexpected value (not "news" or "general"), defaults to general chain
+- **Type String Handling**: Uses `.includes()` for robustness - handles whitespace, case variations, or extra text
+- **Chain Initialization**: All chains initialized at creation time - uses memory but avoids lazy init delays
+- **Retriever Dependency**: News chain requires valid retriever - router will fail if retriever is invalid
+- **No Fallback**: If classifier fails, entire router fails - no error handling for classifier errors (relies on LangChain error propagation)
+- **Streaming Complexity**: Caller must handle different response formats (type determines presence of sourceDocuments)
+
+**Testing Notes:**
+
+- Test news routing: `await router.stream("What did Biden do today?")` - should return type="news" with sourceDocuments
+- Test general routing: `await router.stream("What is democracy?")` - should return type="general" with sourceDocuments=null
+- Verify classification logging: Check console shows "[Classification: news]" or "[Classification: general]"
+- Test streaming: `const result = await router.stream(question); for await (const chunk of result.stream) { ... }`
+- Test invoke: `const result = await router.invoke("...")` - check result.answer, result.type, result.sourceDocuments
+- Test edge cases: Ambiguous questions, very short questions, questions with mixed indicators
+- Monitor total latency: Classification (~500ms) + routing (~0ms) + answer generation (2-5s) = ~2.5-5.5s total
 
 ---
