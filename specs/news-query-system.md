@@ -198,11 +198,11 @@ Goodbye!
    - [x] RunnableBranch orchestration
    - [x] Routes based on classifier output
 
-10. **Main Entry Point** (`src/main.js`)
-    - Initialize all components
-    - CLI readline loop
-    - Streaming output handling
-    - Source display for news answers
+10. **Main Entry Point** (`src/main.js`) (Completed: 2025-12-28)
+    - [x] Initialize all components
+    - [x] CLI readline loop
+    - [x] Streaming output handling
+    - [x] Source display for news answers
 
 ## Dependencies
 
@@ -746,5 +746,92 @@ Each module should be testable independently:
 - Test invoke: `const result = await router.invoke("...")` - check result.answer, result.type, result.sourceDocuments
 - Test edge cases: Ambiguous questions, very short questions, questions with mixed indicators
 - Monitor total latency: Classification (~500ms) + routing (~0ms) + answer generation (2-5s) = ~2.5-5.5s total
+
+---
+
+### Task 10 - Main Entry Point - Completed 2025-12-28
+
+**What Was Implemented:**
+
+- Created `src/main.js` as the main application entry point
+- Implemented system initialization: load news, create vector store, initialize router
+- Set up Node.js readline interface for interactive CLI
+- Implemented question-answer loop with streaming response display
+- Created source document display function with formatted output
+- Added comprehensive error handling for initialization and runtime errors
+- Implemented exit command and SIGINT (Ctrl+C) handling
+- Added visual feedback with emojis and separators for better UX
+
+**Implementation Choices:**
+
+- **dotenv/config**: Imported at top to load environment variables before any other imports
+- **Async Initialization**: Created `initializeSystem()` function that orchestrates all setup steps sequentially
+- **Readline Interface**: Used Node.js built-in readline for cross-platform CLI interaction
+- **Streaming Display**: Writes chunks directly to stdout with `process.stdout.write()` for real-time token display
+- **Visual Feedback**: Uses emojis (🚀📡✅🔍💬🤖📰) and box-drawing characters for polished CLI experience
+- **Error Messages**: Provides helpful troubleshooting steps when initialization fails
+- **Graceful Exit**: Handles both "exit" command and Ctrl+C (SIGINT) for clean shutdown
+- **Empty Input Handling**: Skips empty questions and re-prompts user
+- **Source Preview**: Shows first 100 chars of each source document for context
+
+**Code Structure:**
+
+- **displaySources(sourceDocuments)**: Helper function for source display
+
+  - Checks if sources exist and aren't empty
+  - Prints formatted header with separators
+  - Iterates through each document
+  - Displays source URL and content preview (first 100 chars)
+  - Cleans newlines from preview for single-line display
+
+- **initializeSystem()**: Async initialization orchestrator
+
+  - Prints welcome banner with system name
+  - Step 1: Load news documents with progress message
+  - Validates documents were loaded successfully
+  - Step 2: Create vector store with embeddings
+  - Step 3: Get retriever configured for k=4
+  - Step 4: Create router chain with all components
+  - Comprehensive error handling with helpful troubleshooting messages
+  - Returns ready-to-use router instance
+
+- **main()**: Main application loop
+  - Calls initializeSystem() and awaits completion
+  - Sets up readline interface with custom prompt
+  - Displays usage instructions
+  - Line handler: processes each user input
+    - Trims whitespace from input
+    - Checks for exit command (case-insensitive)
+    - Skips empty input
+    - Streams router response token-by-token
+    - Displays sources for news questions
+    - Error handling for individual queries
+  - SIGINT handler: catches Ctrl+C for graceful exit
+  - Fatal error handling: exits with error code 1
+
+**Warnings & Considerations:**
+
+- **Initialization Time**: First run takes 1-3 minutes to load news and create embeddings - users must wait
+- **API Keys Required**: Both GROQ_API_KEY and HUGGINGFACEHUB_API_KEY must be valid - fails immediately if missing
+- **Internet Required**: Needs active connection for news loading and API calls
+- **Memory Usage**: Holds all documents and vectors in memory (~100-200MB) for session duration
+- **No Persistence**: Vector store recreated on each run - no caching between sessions
+- **Rate Limits**: Heavy usage may hit HuggingFace or Groq free tier rate limits
+- **Streaming Output**: Terminal must support UTF-8 for emojis and box characters
+- **Blocking Input**: While streaming answer, readline is blocked - can't interrupt mid-response
+- **Error Recovery**: Individual query errors don't crash app, but initialization errors do
+
+**Testing Notes:**
+
+- Test with valid API keys: `npm start` - should initialize and show ready prompt
+- Test news question: "What did Biden do today?" - should classify as news, stream answer, show sources
+- Test general question: "What is democracy?" - should classify as general, stream answer, no sources
+- Test exit command: type "exit" - should print goodbye and exit cleanly
+- Test Ctrl+C: press Ctrl+C during prompt - should exit gracefully
+- Test empty input: press Enter without typing - should re-prompt
+- Test without API keys: should fail initialization with helpful error message
+- Test offline: should fail with connection error and guidance
+- Monitor performance: Initialization ~1-3 min, classification ~500ms, full answer ~2-5s
+- Verify source display: News questions should show 4 source documents with URLs and previews
 
 ---
