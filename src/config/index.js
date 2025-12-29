@@ -9,8 +9,9 @@ export const EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
 
 // News Source URLs
 export const NEWS_SOURCES = [
-  "https://cnnespanol.cnn.com/",
-  "https://www.cbc.ca/news",
+  "https://cnnespanol.cnn.com/lite",
+  "https://www.cbc.ca/lite/news",
+  "https://www.bbc.com/news",
 ];
 
 // Text Processing Configuration

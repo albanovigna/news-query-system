@@ -60,7 +60,7 @@ Answer:`);
       const docs = await retriever.invoke(question);
 
       // Stream answer with formatted context
-      const stream = baseChain.stream({
+      const stream = await baseChain.stream({
         context: formatDocs(docs),
         question: question,
       });
