@@ -88,7 +88,7 @@ function cleanExtractedText(text) {
  * @param {number} timeoutMs - Timeout in milliseconds (default: 60000)
  * @returns {Promise<Array>} Array of documents or empty array on failure
  */
-async function loadFromSource(url, timeoutMs = 10000) {
+async function loadFromSource(url, timeoutMs = 30000) {
   return new Promise(async (resolve) => {
     // Set up timeout to prevent infinite hangs
     const timeoutId = setTimeout(() => {
