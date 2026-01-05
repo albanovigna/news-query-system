@@ -42,7 +42,6 @@ async function initializeSystem() {
 
   try {
     // Step 1: Load news articles
-    console.log("\n📡 Loading news from CNN Español and CBC News...");
     const documents = await loadAllNews();
 
     if (!documents || documents.length === 0) {
