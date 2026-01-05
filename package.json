@@ -17,15 +17,15 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@langchain/groq": "latest",
-    "@langchain/community": "latest",
-    "@langchain/core": "latest",
-    "@langchain/textsplitters": "latest",
-    "langchain": "latest",
+    "@langchain/groq": "^0.1.0",
+    "@langchain/community": "^0.3.0",
+    "@langchain/core": "^0.3.0",
+    "@langchain/textsplitters": "^0.1.0",
+    "langchain": "^0.3.0",
     "@huggingface/inference": "^4",
-    "html-to-text": "latest",
-    "jsdom": "latest",
-    "dotenv": "latest"
+    "html-to-text": "^9.0.0",
+    "jsdom": "^25.0.0",
+    "dotenv": "^16.0.0"
   },
   "engines": {
     "node": ">=18.0.0"
